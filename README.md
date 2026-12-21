@@ -13,6 +13,8 @@ ModelDock brings model runtimes, model files, downloads, and API services into o
 
 *Illustrated interface. Speed figures are historical single runs on M4 Max; quantization and cache differ. Documentation screenshots use demonstration data.*
 
+**New in 0.10.5:** Splash can launch a local GGUF model prepared with `splash serve --model-dir`, including its local vision projector and DFlash2 draft. Split GGUF sets appear as one model.
+
 **New in 0.10.4:** Local image generation opens the bundled GPT Image Playground. The current solution automatically supplies its image service and an available local vision-capable chat service, so Agent mode needs no manual API setup. Continue a conversation, open **Edit output / Edit image** directly, paint a real mask and follow actual generation progress. The responsive input bar wraps its controls. Editing keeps the source dimensions; PNG output preserves every unselected pixel when a mask is used. Existing blurry results are not restored, and full-frame edits can still change details.
 
 **Downloads and services:** a global Hugging Face token is stored in macOS Keychain and reused for search, model checks and resumed downloads; temporary task tokens take priority. Open the original Hugging Face page from downloaded models or tasks. Model checks distinguish a new revision from missing files and unknown sources. This release also adds per-instance performance tests, service-state filters, compatible replacement services for solutions, official Splash model recommendations, and shared-file protection.
