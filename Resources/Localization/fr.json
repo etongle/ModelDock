@@ -2199,5 +2199,8 @@
   "无法核对 Playground 进程身份。": "Impossible de vérifier le processus Playground.",
   "Playground 未能启动，请检查本地生图服务。": "Playground n’a pas démarré. Vérifiez le service local d’images.",
   "使用 GPT Image Playground 连续生成、标注和编辑图片，保留本地对话记录。": "Générez, annotez et modifiez des images dans GPT Image Playground, avec des conversations conservées localement.",
-  "打开 GPT Image Playground": "Ouvrir GPT Image Playground"
+  "打开 GPT Image Playground": "Ouvrir GPT Image Playground",
+  "Splash 本地 {0}": "Splash local {0}",
+  "本地组件文件齐全": "Fichiers des composants locaux complets",
+  "Splash 本地模型登记已变化，请重新扫描": "L'enregistrement du modèle local Splash a changé. Veuillez relancer l'analyse."
 }

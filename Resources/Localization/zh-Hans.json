@@ -2199,5 +2199,8 @@
   "无法核对 Playground 进程身份。": "无法核对 Playground 进程身份。",
   "Playground 未能启动，请检查本地生图服务。": "Playground 未能启动，请检查本地生图服务。",
   "使用 GPT Image Playground 连续生成、标注和编辑图片，保留本地对话记录。": "使用 GPT Image Playground 连续生成、标注和编辑图片，保留本地对话记录。",
-  "打开 GPT Image Playground": "打开 GPT Image Playground"
+  "打开 GPT Image Playground": "打开 GPT Image Playground",
+  "Splash 本地 {0}": "Splash 本地 {0}",
+  "本地组件文件齐全": "本地组件文件齐全",
+  "Splash 本地模型登记已变化，请重新扫描": "Splash 本地模型登记已变化，请重新扫描"
 }

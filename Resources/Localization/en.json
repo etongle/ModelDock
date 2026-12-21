@@ -2199,5 +2199,8 @@
   "无法核对 Playground 进程身份。": "Could not verify the Playground process.",
   "Playground 未能启动，请检查本地生图服务。": "Playground could not start. Check the local image service.",
   "使用 GPT Image Playground 连续生成、标注和编辑图片，保留本地对话记录。": "Generate, annotate and edit images in GPT Image Playground, keeping conversations locally.",
-  "打开 GPT Image Playground": "Open GPT Image Playground"
+  "打开 GPT Image Playground": "Open GPT Image Playground",
+  "Splash 本地 {0}": "Splash local {0}",
+  "本地组件文件齐全": "Local component files complete",
+  "Splash 本地模型登记已变化，请重新扫描": "Splash local model registration has changed. Please rescan."
 }
