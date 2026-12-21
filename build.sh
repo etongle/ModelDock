@@ -20,7 +20,7 @@ fi
 /usr/bin/clang -target "$MM_TARGET" -dynamiclib Sources/ProcessIdentity.c -lproc -Wl,-install_name,@loader_path/ProcessIdentity.dylib -o "$APP_PATH/Contents/Resources/ProcessIdentity.dylib"
 /usr/bin/codesign --force --sign - "$APP_PATH/Contents/Resources/ProcessIdentity.dylib"
 /usr/bin/clang -target "$MM_TARGET" -c Sources/ProcessIdentity.c -o "$PWD/build/ProcessIdentity.o"
-/usr/bin/swiftc -target "$MM_TARGET" -file-prefix-map "$PWD=/ModelManager" -swift-version 5 -O -parse-as-library -import-objc-header Sources/ProcessIdentity.h -module-cache-path "$PWD/build/ModuleCache" Sources/*.swift "$PWD/build/ProcessIdentity.o" -lproc -framework AppKit -framework SwiftUI -framework AVFoundation -o "$APP_PATH/Contents/MacOS/ModelManager"
+/usr/bin/swiftc -target "$MM_TARGET" ${MM_SWIFT_FLAGS:--Xfrontend -solver-scope-threshold=100000000 -Xfrontend -solver-trail-threshold=1000000000 -Xfrontend -solver-memory-threshold=4000000000} -file-prefix-map "$PWD=/ModelManager" -swift-version 5 -O -parse-as-library -import-objc-header Sources/ProcessIdentity.h -module-cache-path "$PWD/build/ModuleCache" Sources/*.swift "$PWD/build/ProcessIdentity.o" -lproc -framework AppKit -framework SwiftUI -framework AVFoundation -o "$APP_PATH/Contents/MacOS/ModelManager"
 if [ -n "${MM_PYTHON_RUNTIME_DIR:-}" ]; then
   test -x "$MM_PYTHON_RUNTIME_DIR/bin/python3"
   /usr/bin/ditto "$MM_PYTHON_RUNTIME_DIR" "$APP_PATH/Contents/Resources/PythonRuntime"

@@ -51,7 +51,13 @@ enum ModelIdentity {
                 return physical(path)
             })
         }
-        if model.format.hasPrefix("GGUF") { return [physical(model.path)] }
+        if model.format.hasPrefix("GGUF") {
+            let file = URL(fileURLWithPath: model.path)
+            if let split = ServiceStartupProgress.match(#"^(.*)-00001-of-([0-9]{5})\.gguf$"#, in: file.lastPathComponent), let count = Int(split[2]), (2...99).contains(count) {
+                return Set((1...count).map { physical(file.deletingLastPathComponent().appendingPathComponent(split[1] + String(format: "-%05d-of-%05d.gguf", $0, count)).path) })
+            }
+            return [physical(model.path)]
+        }
         let folder = URL(fileURLWithPath: model.folder)
         if let index = jsonFile(folder.appendingPathComponent("model.safetensors.index.json")), let map = index["weight_map"] as? [String: String] {
             return Set(map.values.filter(DownloadPaths.safeRelative).map { physical(folder.appendingPathComponent($0).path) })
@@ -66,6 +72,8 @@ enum ModelIdentity {
         for assembly in models where assembly.splashSelection != nil {
             let source = ModelOrigin.read(assembly), signature = weights(assembly)
             let index = result.indices.first { index in
+                // Local (--model-dir) selections have no origin: match on the physical weights alone.
+                if source == nil, assembly.id.hasPrefix("splash-local:"), result[index].kind == .language, !signature.isEmpty { return weightSets[index] == signature }
                 guard result[index].kind == .language, let origin = ModelOrigin.read(result[index]), let source,
                       !origin.revision.isEmpty, origin.site == source.site, origin.repository == source.repository, origin.revision == source.revision,
                       !signature.isEmpty else { return false }

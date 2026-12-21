@@ -634,6 +634,7 @@ enum Entry {
             CFRunLoopRun(); return
         }
         if args.contains("--component-checks") { Task { do { try await ServiceComponentChecks.run(); exit(0) } catch { fputs("COMPONENT CHECK FAILED: \(error.localizedDescription)\n", stderr); exit(1) } }; CFRunLoopRun(); return }
+        if args.contains("--splash-local-checks") { do { try SplashLocalChecks.run(); exit(0) } catch { fputs("SPLASH LOCAL CHECK FAILED: \(error.localizedDescription)\n", stderr); exit(1) } }
         if args.contains("--identity-checks") { Task { do { try await ModelIdentityChecks.run(); exit(0) } catch { fputs("IDENTITY CHECK FAILED: \(error.localizedDescription)\n", stderr); exit(1) } }; CFRunLoopRun(); return }
         if args.contains("--release-checks") { Task { do { try await ReleaseChecks.run(); exit(0) } catch { fputs("RELEASE CHECK FAILED: \(error.localizedDescription)\n", stderr); exit(1) } }; CFRunLoopRun(); return }
         if args.contains("--distribution-checks") { Task { do { try await DistributionChecks.run(); exit(0) } catch { fputs("DISTRIBUTION CHECK FAILED: \(error.localizedDescription)\n", stderr); exit(1) } }; CFRunLoopRun(); return }

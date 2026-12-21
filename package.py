@@ -89,13 +89,21 @@ if '-rc.' in version:
               'Not published to GitHub. Release waits for validation.\n'
               '尚未发布到 GitHub；验证通过后再发行。\n\n') + readme
 
+# Modified builds set MM_BUILD_SUFFIX so their files are not mistaken for the official ones.
+suffix = os.environ.get('MM_BUILD_SUFFIX', '')
+if suffix:
+    readme = (f'UNOFFICIAL MODIFIED BUILD ({suffix}) of ModelDock {version}\n'
+              'Not made or endorsed by the ModelDock authors. Installing an official\n'
+              'update (Settings -> App updates) replaces these modifications.\n'
+              '非官方修改版：安装官方更新（设置 → 应用更新）会覆盖这里的修改。\n\n') + readme
+
 try:
     staged_app = stage / app.name
     subprocess.run(['/usr/bin/ditto', '--noextattr', '--norsrc', str(app), str(staged_app)], check=True)
     os.symlink('/Applications', stage / 'Applications')
     (stage / 'INSTALL.txt').write_text(readme, encoding='utf-8')
     subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(staged_app)], check=True)
-    base = 'ModelDock-' + version + '-AppleSilicon'
+    base = 'ModelDock-' + version + ('-' + suffix if suffix else '') + '-AppleSilicon'
     dmg, archive = out / (base + '.dmg'), out / (base + '.zip')
     # Existing releases stay intact; generating a new copy requires explicit removal.
     assert not dmg.exists() and not archive.exists(), 'Release artifacts already exist'
@@ -110,7 +118,7 @@ try:
         return value.hexdigest()
     artifacts = [{'name':p.name,'bytes':p.stat().st_size,'sha256':digest(p)} for p in [dmg,archive]]
     (out / 'SHA256SUMS.txt').write_text(''.join(row['sha256'] + '  ' + row['name'] + '\n' for row in artifacts))
-    report = {'version':version,'appBundle':'ModelDock.app','minimumMacOS':'14.0','architecture':'arm64','signing':'ad-hoc','notarized':False,'bundledPython':True,'userConfigurationIncluded':False,'modelsIncluded':False,'artifacts':artifacts}
+    report = {'version':version,**({'modifiedBuild':suffix} if suffix else {}),'appBundle':'ModelDock.app','minimumMacOS':'14.0','architecture':'arm64','signing':'ad-hoc','notarized':False,'bundledPython':True,'userConfigurationIncluded':False,'modelsIncluded':False,'artifacts':artifacts}
     (out / 'release.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print(json.dumps(report,ensure_ascii=False))
 finally:

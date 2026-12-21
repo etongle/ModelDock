@@ -216,7 +216,8 @@ enum Scanner {
 
         for file in files where file.pathExtension.lowercased() == "gguf" {
             let name = file.lastPathComponent.lowercased()
-            if name.contains("qwen3.8-flash-next"), name.range(of: #"-0000[2-6]-of-0000[2-6]\.gguf$"#, options: .regularExpression) != nil { continue }
+            // Split GGUF: list the set once, under its first shard.
+            if name.range(of: #"-(?!00001)[0-9]{5}-of-[0-9]{5}\.gguf$"#, options: .regularExpression) != nil { continue }
             guard !name.contains("mmproj"), !name.hasPrefix("mtp-"), !name.hasPrefix("ggml-vocab-") else { continue }
             let actual = file.resolvingSymlinksInPath()
             let folder = file.deletingLastPathComponent()
@@ -229,7 +230,7 @@ enum Scanner {
             var label = file.deletingPathExtension().lastPathComponent
             if quant != "GGUF" { label = label.replacingOccurrences(of: "-\(quant)", with: "").replacingOccurrences(of: ".\(quant)", with: "") }
             var weights = [file], missing: [String] = []
-            if name.contains("qwen3.8-flash-next"), let split = ServiceStartupProgress.match(#"^(.*)-00001-of-([0-9]{5})\.gguf$"#, in: file.lastPathComponent), let count = Int(split[2]), (2...6).contains(count) {
+            if let split = ServiceStartupProgress.match(#"^(.*)-00001-of-([0-9]{5})\.gguf$"#, in: file.lastPathComponent), let count = Int(split[2]), (2...99).contains(count) {
                 weights = (1...count).map { folder.appendingPathComponent(split[1] + String(format: "-%05d-of-%05d.gguf", $0, count)) }
                 missing = weights.filter { !fm.fileExists(atPath: $0.path) }.map(\.lastPathComponent)
                 label = label.replacingOccurrences(of: String(format: "-00001-of-%05d", count), with: "")
@@ -362,6 +363,19 @@ enum LaunchBuilder {
             }
             env = ["HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_PROGRESS_BARS": "0", "PYTHONDONTWRITEBYTECODE": "1"]
         case .splash:
+            if let selection = model?.splashSelection, let runtime = SplashRuntime.current(engine), !runtime.supportsPacked,
+               let record = jsonFile(URL(fileURLWithPath: model!.path).appendingPathComponent("model.json")), let target = SplashLocalModel.targetDirectory(record: record) {
+                guard URL(fileURLWithPath: selection).resolvingSymlinksInPath().path == URL(fileURLWithPath: model!.path).resolvingSymlinksInPath().path else { throw LaunchError.message("Splash 本地模型登记已变化，请重新扫描") }
+                executable = runtime.python; version = runtime.version
+                args = ["-u", runtime.launcher, "serve", "--model", SplashLocalModel.servedName(record: record), "--model-dir", target, "--host", "127.0.0.1", "--port", String(port), "--max-context", String(context)]
+                let files = record["files"] as? [String: [String: Any]] ?? [:]
+                if inputMode == .text || model?.splashVision == "none" { args += ["--language-only"] }
+                else if let projector = files["vision/mmproj.gguf"]?["path"] as? String { args += ["--mmproj", projector] }
+                if let draftConfig = files["draft/config.json"]?["path"] as? String { args += ["--draft-model", URL(fileURLWithPath: draftConfig).deletingLastPathComponent().path] }
+                env["HF_HUB_OFFLINE"] = "1"
+                env["PYTHONDONTWRITEBYTECODE"] = "1"
+                break
+            }
             if let selection = model?.splashSelection, let runtime = SplashRuntime.current(engine), !runtime.supportsPacked {
                 guard let record = jsonFile(URL(fileURLWithPath: model!.path).appendingPathComponent("model.json")),
                       let name = record["model"] as? String, let source = model?.origin,

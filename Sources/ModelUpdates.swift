@@ -230,7 +230,7 @@ enum SplashAssemblyCatalog {
                   let record = jsonFile(recordURL), record["version"] as? Int == 1,
                   let name = record["model"] as? String,
                   let target = (record["sources"] as? [String: [String: Any]])?["target"],
-                  let repo = target["repo"] as? String, ModelOrigin.validRepository(repo),
+                  let repo = target["repo"] as? String, ModelOrigin.validRepository(repo) || SplashLocalModel.isLocalSource(repo),
                   let entries = record["files"] as? [String: [String: Any]], !entries.isEmpty else { return nil }
             var missing: [String] = [], bytes: Int64 = 0, counted = Set<String>()
             for (path, entry) in entries {
@@ -245,7 +245,34 @@ enum SplashAssemblyCatalog {
             }
             guard let vision = record["vision_format"] as? String, ["none", "safetensors", "gguf"].contains(vision),
                   let format = record["target_format"] as? String, ["mlx-affine", "gguf"].contains(format) else { return nil }
+            if SplashLocalModel.isLocalSource(repo) {
+                // Prepared from a local directory (splash serve --model-dir): no Hub origin.
+                let served = SplashLocalModel.servedName(record: record)
+                return .init(id: "splash-local:\(selection.path)", name: served, format: "Splash 本地 \(format)", path: folder.path, kind: .language, bytes: bytes, complete: missing.isEmpty, verification: missing.isEmpty ? "本地组件文件齐全" : "缺少 \(missing.count) 项文件", repository: served, missingFiles: missing, removalPath: selection.path, splashSelection: selection.path, splashVision: vision)
+            }
             return .init(id: "splash-upstream:\(selection.path)", name: name, format: "Splash 上游 \(record["target_format"] as? String ?? "")", path: folder.path, kind: .language, bytes: bytes, complete: missing.isEmpty, verification: missing.isEmpty ? "新版组件文件齐全" : "缺少 \(missing.count) 项文件", repository: name, missingFiles: missing, removalPath: selection.path, origin: .init(site: .huggingface, repository: repo, revision: target["revision"] as? String ?? "", files: []), splashSelection: selection.path, splashVision: vision)
         }
+    }
+}
+
+/// Splash selections prepared with `splash serve --model-dir` record local paths, not Hub repositories.
+enum SplashLocalModel {
+    static func isLocalSource(_ value: String) -> Bool {
+        guard value.hasPrefix("/"), !value.contains("/../") else { return false }
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: value, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+    static func targetDirectory(record: [String: Any]) -> String? {
+        guard let repo = (record["sources"] as? [String: [String: Any]])?["target"]?["repo"] as? String, isLocalSource(repo) else { return nil }
+        return repo
+    }
+    /// OWNER/REPO id that Splash reports over the API (it only names the model with --model-dir).
+    static func servedName(record: [String: Any]) -> String {
+        let files = (record["files"] as? [String: [String: Any]]) ?? [:]
+        var base = files.keys.filter { $0.hasPrefix("target/") && $0.lowercased().hasSuffix(".gguf") }.sorted().first.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent }
+            ?? targetDirectory(record: record).map { URL(fileURLWithPath: $0).lastPathComponent } ?? "model"
+        if let range = base.range(of: #"-[0-9]{5}-of-[0-9]{5}$"#, options: .regularExpression) { base.removeSubrange(range) }
+        let cleaned = String(base.map { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) ? $0 : "-" }).trimmingCharacters(in: CharacterSet(charactersIn: "-."))
+        return "local/" + String((cleaned.isEmpty ? "model" : cleaned).prefix(96))
     }
 }
